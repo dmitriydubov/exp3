@@ -55,12 +55,36 @@ public final class Money implements Comparable<Money> {
         return new Money(product.setScale(SCALE, RoundingMode.HALF_EVEN));
     }
 
+    public Money prorate(long remainingDays, long totalDays) {
+        if (remainingDays < 0L || totalDays <= 0L) {
+            throw new IllegalArgumentException("invalid proration ratio");
+        }
+        BigDecimal multiplied = amount.multiply(BigDecimal.valueOf(remainingDays));
+        return new Money(multiplied.divide(BigDecimal.valueOf(totalDays), SCALE, RoundingMode.HALF_EVEN));
+    }
+
+    public Money negate() {
+        return new Money(amount.negate());
+    }
+
+    public Money abs() {
+        return new Money(amount.abs());
+    }
+
+    public static Money min(Money a, Money b) {
+        return a.compareTo(b) <= 0 ? a : b;
+    }
+
     public boolean isNegative() {
         return amount.signum() < 0;
     }
 
     public boolean isPositive() {
         return amount.signum() > 0;
+    }
+
+    public boolean isZero() {
+        return amount.signum() == 0;
     }
 
     @Override

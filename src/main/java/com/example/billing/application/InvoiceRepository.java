@@ -14,7 +14,9 @@ public interface InvoiceRepository {
 
     List<Invoice> findBySubscription(String subscriptionId);
 
+    Optional<Invoice> findFirstOpenBySubscription(String subscriptionId);
+
     void insert(Invoice invoice);
 
-    void updateStatus(String id, InvoiceStatus status, Instant paidAt);
+    boolean updateStatusIfOpen(String id, InvoiceStatus status, Instant paidAt);
 }
