@@ -1,18 +1,20 @@
 package com.example.billing.adapter.web;
 
 import com.example.billing.adapter.web.ApiViews.AccountView;
+import com.example.billing.adapter.web.ApiViews.CreditEntryView;
 import com.example.billing.adapter.web.ApiViews.PlanView;
 import com.example.billing.adapter.web.ApiViews.QuotaView;
 import com.example.billing.adapter.web.ApiViews.SubscriptionView;
 import com.example.billing.adapter.web.ApiViews.UsageView;
 import com.example.billing.domain.Account;
+import com.example.billing.domain.CreditEntry;
 import com.example.billing.domain.Plan;
 import com.example.billing.domain.QuotaSnapshot;
 import com.example.billing.domain.Subscription;
 import com.example.billing.domain.UsageRecord;
 
 /**
- * Maps catalog, account, subscription, and usage domain objects to HTTP views.
+ * Maps catalog, account, credit, subscription, and usage domain objects to HTTP views.
  */
 public final class ViewMapper {
 
@@ -38,7 +40,22 @@ public final class ViewMapper {
                 account.externalRef(),
                 account.name(),
                 account.status().name(),
+                account.creditBalance().toString(),
                 account.createdAt().toString()
+        );
+    }
+
+    public static CreditEntryView toCreditEntryView(CreditEntry entry, boolean replayed) {
+        return new CreditEntryView(
+                entry.id(),
+                entry.accountId(),
+                entry.type().name(),
+                entry.amount().toString(),
+                entry.balanceAfter().toString(),
+                entry.referenceId(),
+                entry.reason(),
+                entry.createdAt().toString(),
+                replayed
         );
     }
 

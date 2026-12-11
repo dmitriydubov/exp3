@@ -64,5 +64,31 @@ class MoneyTest {
         assertNotEquals(pos, zero);
         assertNotEquals(pos.hashCode(), zero.hashCode());
         assertNotEquals("0.00", zero);
+
+        assertTrue(zero.isZero());
+        assertFalse(pos.isZero());
+        assertFalse(neg.isZero());
+        assertEquals(Money.parse("-0.01"), pos.negate());
+        assertEquals(Money.parse("0.01"), neg.negate());
+        assertEquals(Money.ZERO, Money.ZERO.negate());
+        assertEquals(Money.parse("0.01"), neg.abs());
+        assertEquals(Money.parse("0.01"), pos.abs());
+        assertEquals(neg, Money.min(neg, pos));
+        assertEquals(zero, Money.min(pos, zero));
+        assertEquals(pos, Money.min(pos, pos));
+    }
+
+    @Test
+    void proratesWithHalfEvenRoundingAndValidatesBounds() {
+        assertEquals("0.12", Money.parse("1.00").prorate(1, 8).toString());
+        assertEquals("0.38", Money.parse("3.00").prorate(1, 8).toString());
+        assertEquals("29.03", Money.parse("60.00").prorate(15, 31).toString());
+        assertEquals("96.77", Money.parse("200.00").prorate(15, 31).toString());
+        assertEquals("0.00", Money.parse("50.00").prorate(0, 30).toString());
+        assertEquals("50.00", Money.parse("50.00").prorate(30, 30).toString());
+
+        assertThrows(IllegalArgumentException.class, () -> Money.parse("10.00").prorate(-1, 30));
+        assertThrows(IllegalArgumentException.class, () -> Money.parse("10.00").prorate(5, 0));
+        assertThrows(IllegalArgumentException.class, () -> Money.parse("10.00").prorate(5, -2));
     }
 }

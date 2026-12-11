@@ -100,5 +100,18 @@ class SubscriptionPolicyTest {
         assertEquals(LocalDate.of(2027, 5, 1), advanced.periodEnd());
         assertEquals(5L, advanced.version());
         assertEquals(sub.status(), advanced.status());
+
+        Subscription changed = SubscriptionPolicy.withPlanAndSeats(sub, "ENTERPRISE", 5);
+        assertEquals("ENTERPRISE", changed.planCode());
+        assertEquals(5, changed.seats());
+        assertEquals(5L, changed.version());
+        assertEquals(sub.periodStart(), changed.periodStart());
+        assertEquals(sub.periodEnd(), changed.periodEnd());
+        assertEquals(sub.status(), changed.status());
+
+        assertFalse(SubscriptionPolicy.isDateWithinPeriod(LocalDate.of(2027, 2, 28), sub.periodStart(), sub.periodEnd()));
+        assertTrue(SubscriptionPolicy.isDateWithinPeriod(LocalDate.of(2027, 3, 1), sub.periodStart(), sub.periodEnd()));
+        assertTrue(SubscriptionPolicy.isDateWithinPeriod(LocalDate.of(2027, 3, 31), sub.periodStart(), sub.periodEnd()));
+        assertFalse(SubscriptionPolicy.isDateWithinPeriod(LocalDate.of(2027, 4, 1), sub.periodStart(), sub.periodEnd()));
     }
 }

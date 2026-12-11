@@ -44,7 +44,28 @@ public final class ApiViews {
             String externalRef,
             String name,
             String status,
+            String creditBalance,
             String createdAt
+    ) {
+    }
+
+    public record CreditGrantRequest(
+            String idempotencyKey,
+            String amount,
+            String reason
+    ) {
+    }
+
+    public record CreditEntryView(
+            String id,
+            String accountId,
+            String type,
+            String amount,
+            String balanceAfter,
+            String referenceId,
+            String reason,
+            String createdAt,
+            boolean replayed
     ) {
     }
 
@@ -71,6 +92,64 @@ public final class ApiViews {
     public record SubscriptionCreatedView(
             SubscriptionView subscription,
             InvoiceView initialInvoice
+    ) {
+    }
+
+    public record PlanChangeQuoteRequest(
+            String targetPlanCode,
+            Integer targetSeats,
+            String effectiveAt
+    ) {
+    }
+
+    public record PlanChangeRequest(
+            String idempotencyKey,
+            String targetPlanCode,
+            Integer targetSeats,
+            String effectiveAt
+    ) {
+    }
+
+    public record PlanChangeQuoteView(
+            String subscriptionId,
+            String fromPlanCode,
+            String toPlanCode,
+            int fromSeats,
+            int toSeats,
+            String effectiveDate,
+            String periodEnd,
+            long totalDays,
+            long remainingDays,
+            String unusedCredit,
+            String proratedCharge,
+            String netAmount,
+            String creditApplied,
+            String creditAdded,
+            String amountDue
+    ) {
+    }
+
+    public record PlanChangeView(
+            String id,
+            String subscriptionId,
+            String idempotencyKey,
+            String fromPlanCode,
+            String toPlanCode,
+            int fromSeats,
+            int toSeats,
+            String effectiveDate,
+            String periodEnd,
+            long totalDays,
+            long remainingDays,
+            String unusedCredit,
+            String proratedCharge,
+            String netAmount,
+            String creditApplied,
+            String creditAdded,
+            String amountDue,
+            String prorationInvoiceId,
+            String appliedAt,
+            boolean replayed
     ) {
     }
 
@@ -123,6 +202,7 @@ public final class ApiViews {
             String periodEnd,
             List<InvoiceLineView> lines,
             String subtotal,
+            String creditApplied,
             String total,
             String status,
             String issuedAt,

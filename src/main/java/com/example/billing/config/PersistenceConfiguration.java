@@ -2,14 +2,18 @@ package com.example.billing.config;
 
 import com.example.billing.adapter.persistence.JdbcAccountRepository;
 import com.example.billing.adapter.persistence.JdbcAuditEventRepository;
+import com.example.billing.adapter.persistence.JdbcCreditEntryRepository;
 import com.example.billing.adapter.persistence.JdbcInvoiceRepository;
+import com.example.billing.adapter.persistence.JdbcPlanChangeRepository;
 import com.example.billing.adapter.persistence.JdbcPlanRepository;
 import com.example.billing.adapter.persistence.JdbcSubscriptionRepository;
 import com.example.billing.adapter.persistence.JdbcUsageRepository;
 import com.example.billing.application.AccountRepository;
 import com.example.billing.application.AuditEventRepository;
+import com.example.billing.application.CreditEntryRepository;
 import com.example.billing.application.IdGenerator;
 import com.example.billing.application.InvoiceRepository;
+import com.example.billing.application.PlanChangeRepository;
 import com.example.billing.application.PlanRepository;
 import com.example.billing.application.SubscriptionRepository;
 import com.example.billing.application.UsageRepository;
@@ -49,8 +53,18 @@ public class PersistenceConfiguration {
     }
 
     @Bean
+    public CreditEntryRepository creditEntryRepository(JdbcClient jdbc) {
+        return new JdbcCreditEntryRepository(jdbc);
+    }
+
+    @Bean
     public SubscriptionRepository subscriptionRepository(JdbcClient jdbc) {
         return new JdbcSubscriptionRepository(jdbc);
+    }
+
+    @Bean
+    public PlanChangeRepository planChangeRepository(JdbcClient jdbc) {
+        return new JdbcPlanChangeRepository(jdbc);
     }
 
     @Bean

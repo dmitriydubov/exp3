@@ -13,6 +13,7 @@ public record Invoice(
         LocalDate periodEnd,
         List<InvoiceLine> lines,
         Money subtotal,
+        Money creditApplied,
         Money total,
         InvoiceStatus status,
         Instant issuedAt,

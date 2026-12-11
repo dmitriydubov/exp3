@@ -19,29 +19,28 @@ import org.springframework.transaction.annotation.Transactional;
 public class SubscriptionService {
 
     private static final String ENTITY_SUBSCRIPTION = "SUBSCRIPTION";
-    private static final String ENTITY_INVOICE = "INVOICE";
 
     private final SubscriptionRepository subscriptions;
-    private final AccountService accounts;
     private final PlanService plans;
     private final InvoiceRepository invoices;
+    private final CreditService credits;
     private final AuditService audit;
     private final IdGenerator ids;
     private final Clock clock;
 
     public SubscriptionService(
             SubscriptionRepository subscriptions,
-            AccountService accounts,
             PlanService plans,
             InvoiceRepository invoices,
+            CreditService credits,
             AuditService audit,
             IdGenerator ids,
             Clock clock
     ) {
         this.subscriptions = subscriptions;
-        this.accounts = accounts;
         this.plans = plans;
         this.invoices = invoices;
+        this.credits = credits;
         this.audit = audit;
         this.ids = ids;
         this.clock = clock;
@@ -56,11 +55,10 @@ public class SubscriptionService {
         ensureNoActiveSubscription(account.id());
         Subscription subscription = buildNewSubscription(account.id(), plan, seats, startDate);
         subscriptions.insert(subscription);
-        Invoice initial = InvoiceCalculator.recurringInvoice(
-                new InvoiceDraft(ids.nextId(), subscription, subscription.createdAt()), plan);
-        invoices.insert(initial);
         audit.append(ENTITY_SUBSCRIPTION, subscription.id(), "SUBSCRIPTION_CREATED", "plan=" + plan.code() + ",seats=" + seats);
-        audit.append(ENTITY_INVOICE, initial.id(), "INVOICE_ISSUED", "kind=RECURRING,total=" + initial.total());
+        Invoice rawInitial = InvoiceCalculator.recurringInvoice(
+                new InvoiceDraft(ids.nextId(), subscription, subscription.createdAt()), plan);
+        Invoice initial = credits.issueInvoice(rawInitial, invoices);
         return new SubscriptionCreationResult(subscription, initial);
     }
 
@@ -97,7 +95,8 @@ public class SubscriptionService {
     }
 
     private Account requireActiveAccount(String rawAccountId) {
-        Account account = accounts.getById(rawAccountId);
+        String accountId = InputValidator.requireKey(rawAccountId, "accountId");
+        Account account = credits.lockAccount(accountId);
         if (account.status() != AccountStatus.ACTIVE) {
             throw BillingException.unprocessable("ACCOUNT_SUSPENDED", account.id());
         }

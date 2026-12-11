@@ -95,5 +95,75 @@ class InvoiceCalculatorTest {
         assertEquals(InvoiceStatus.VOID, voided.status());
         assertNull(voided.paidAt());
         assertEquals(open.id(), voided.id());
+        assertEquals(Money.ZERO, voided.creditApplied());
+    }
+
+    @Test
+    void appliesCreditPartiallyOrFullySettlingInvoice() {
+        Instant issuedAt = Instant.parse("2027-05-01T00:00:00Z");
+        Invoice raw = InvoiceCalculator.recurringInvoice(new InvoiceDraft("inv-3", SUB, issuedAt), PLAN);
+
+        Invoice none = InvoiceCalculator.applyCredit(raw, Money.ZERO);
+        assertEquals(Money.ZERO, none.creditApplied());
+        assertEquals(Money.parse("120.00"), none.total());
+        assertEquals(InvoiceStatus.OPEN, none.status());
+        assertNull(none.paidAt());
+
+        Invoice partial = InvoiceCalculator.applyCredit(raw, Money.parse("50.00"));
+        assertEquals(Money.parse("50.00"), partial.creditApplied());
+        assertEquals(Money.parse("70.00"), partial.total());
+        assertEquals(InvoiceStatus.OPEN, partial.status());
+        assertNull(partial.paidAt());
+
+        Invoice full = InvoiceCalculator.applyCredit(raw, Money.parse("150.00"));
+        assertEquals(Money.parse("120.00"), full.creditApplied());
+        assertEquals(Money.ZERO, full.total());
+        assertEquals(InvoiceStatus.PAID, full.status());
+        assertEquals(issuedAt, full.paidAt());
+    }
+
+    @Test
+    void buildsProrationInvoiceWithCreditAndChargeLines() {
+        Plan enterprise = new Plan(
+                "ENT",
+                "Enterprise",
+                PlanTier.ENTERPRISE,
+                BillingCycle.MONTHLY,
+                Money.parse("100.00"),
+                2000L,
+                Money.parse("0.05"),
+                true
+        );
+        LocalDate effectiveDate = LocalDate.of(2027, 5, 16);
+        Instant effectiveAt = Instant.parse("2027-05-16T10:00:00Z");
+        PlanChangeQuote quote = ProrationCalculator.quote(SUB, PLAN, enterprise, 4, effectiveDate, Money.parse("20.00"));
+
+        Invoice raw = InvoiceCalculator.prorationInvoice("inv-pror", SUB, PLAN, enterprise, quote, effectiveAt);
+        assertEquals(InvoiceKind.PRORATION, raw.kind());
+        assertEquals(effectiveDate, raw.periodStart());
+        assertEquals(SUB.periodEnd(), raw.periodEnd());
+        assertEquals(effectiveAt, raw.issuedAt());
+        assertEquals(2, raw.lines().size());
+
+        InvoiceLine creditLine = raw.lines().get(0);
+        assertEquals(InvoiceLineType.PRORATION_CREDIT, creditLine.type());
+        assertEquals("Unused time on plan PRO", creditLine.description());
+        assertEquals(16L, creditLine.quantity());
+        assertEquals(Money.parse("40.00"), creditLine.unitPrice());
+        assertEquals(quote.unusedCredit().negate(), creditLine.amount());
+
+        InvoiceLine chargeLine = raw.lines().get(1);
+        assertEquals(InvoiceLineType.PRORATION_CHARGE, chargeLine.type());
+        assertEquals("Remaining time on plan ENT", chargeLine.description());
+        assertEquals(16L, chargeLine.quantity());
+        assertEquals(Money.parse("100.00"), chargeLine.unitPrice());
+        assertEquals(quote.proratedCharge(), chargeLine.amount());
+
+        assertEquals(quote.netAmount(), raw.subtotal());
+
+        Invoice settled = InvoiceCalculator.applyCredit(raw, quote.netAmount());
+        assertEquals(InvoiceStatus.PAID, settled.status());
+        assertEquals(effectiveAt, settled.paidAt());
+        assertEquals(Money.ZERO, settled.total());
     }
 }
